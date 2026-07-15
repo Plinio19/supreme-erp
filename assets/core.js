@@ -152,9 +152,18 @@ const MODULOS = [
   { id: 'relatorios',      label: 'Relatórios',         icone: '📈', href: '/relatorios/' },
 ];
 
+function _basePath() {
+  const baseEl = document.querySelector('base');
+  if (baseEl) return baseEl.href.replace(/\/$/, '');
+  // GitHub Pages: URL é hostname/repo-name/...  → extrai /repo-name
+  if (window.location.hostname.endsWith('.github.io')) {
+    return '/' + window.location.pathname.split('/').filter(Boolean)[0];
+  }
+  return '';
+}
+
 function buildSidebar(moduloAtivo) {
-  const base = document.querySelector('base')?.href || '';
-  const root = base.endsWith('/') ? base.slice(0, -1) : base;
+  const root = _basePath();
 
   const navItems = MODULOS.map(m => {
     if (m.grupo) return `<div class="nav-grupo">${m.grupo}</div>`;
