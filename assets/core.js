@@ -136,19 +136,34 @@ function toast(msg, tipo = '') {
 
 // ── SIDEBAR BUILDER ──
 const MODULOS = [
-  { id: 'dashboard',       label: 'Dashboard',       icone: '📊', href: '/index.html' },
-  { id: 'clientes',        label: 'Clientes',        icone: '👥', href: '/clientes/' },
-  { id: 'fornecedores',    label: 'Fornecedores',    icone: '🏭', href: '/fornecedores/' },
-  { id: 'produtos',        label: 'Produtos',        icone: '📦', href: '/produtos/' },
-  { id: 'financeiro',      label: 'Financeiro',      icone: '💰', href: '/financeiro/' },
-  { id: 'transportadoras', label: 'Transportadoras', icone: '🚚', href: '/transportadoras/' },
-  { id: 'rh',              label: 'RH',              icone: '👷', href: '/rh/' },
-  { id: 'relatorios',      label: 'Relatórios',      icone: '📈', href: '/relatorios/' },
+  { id: 'dashboard',       label: 'Dashboard',          icone: '📊', href: '/index.html' },
+  { grupo: 'Cadastros' },
+  { id: 'clientes',        label: 'Clientes',           icone: '👥', href: '/clientes/' },
+  { id: 'fornecedores',    label: 'Fornecedores',       icone: '🏭', href: '/fornecedores/' },
+  { id: 'produtos',        label: 'Produtos',           icone: '📦', href: '/produtos/' },
+  { grupo: 'Produção' },
+  { id: 'engenharia',      label: 'Eng. de Produto',    icone: '⚙️', href: '/producao/engenharia.html' },
+  { id: 'ordens',          label: 'Ordens de Produção', icone: '📋', href: '/producao/ordens.html' },
+  { grupo: 'Operacional' },
+  { id: 'financeiro',      label: 'Financeiro',         icone: '💰', href: '/financeiro/' },
+  { id: 'transportadoras', label: 'Transportadoras',    icone: '🚚', href: '/transportadoras/' },
+  { id: 'rh',              label: 'RH',                 icone: '👷', href: '/rh/' },
+  { grupo: 'Análise' },
+  { id: 'relatorios',      label: 'Relatórios',         icone: '📈', href: '/relatorios/' },
 ];
 
 function buildSidebar(moduloAtivo) {
   const base = document.querySelector('base')?.href || '';
   const root = base.endsWith('/') ? base.slice(0, -1) : base;
+
+  const navItems = MODULOS.map(m => {
+    if (m.grupo) return `<div class="nav-grupo">${m.grupo}</div>`;
+    return `
+      <a class="nav-item ${m.id === moduloAtivo ? 'ativo' : ''}" href="${root}${m.href}">
+        <span class="icone">${m.icone}</span>
+        <span>${m.label}</span>
+      </a>`;
+  }).join('');
 
   return `
   <div class="sidebar" id="sidebar">
@@ -157,13 +172,7 @@ function buildSidebar(moduloAtivo) {
       <div class="versao">v1.0 — Beta</div>
     </div>
     <nav class="sidebar-nav">
-      <div class="nav-grupo">Menu</div>
-      ${MODULOS.map(m => `
-        <a class="nav-item ${m.id === moduloAtivo ? 'ativo' : ''}" href="${root}${m.href}">
-          <span class="icone">${m.icone}</span>
-          <span>${m.label}</span>
-        </a>
-      `).join('')}
+      ${navItems}
     </nav>
     <div class="sidebar-footer">
       SupremeERP © 2026<br>

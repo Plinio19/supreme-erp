@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SupremeERP — Engenharia de Produto</title>
+  <link rel="stylesheet" href="../assets/core.css" />
+  <style>
+    .sec-titulo {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--brand);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      margin: 22px 0 10px;
+      padding-bottom: 5px;
+      border-bottom: 2px solid var(--brand);
+    }
+    .bom-table { width: 100%; border-collapse: collapse; }
+    .bom-table th {
+      background: var(--fundo2);
+      padding: 7px 10px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--texto-leve);
+      text-align: left;
+      border-bottom: 2px solid var(--cinza);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .bom-table td {
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      border-bottom: 1px solid var(--cinza);
+      vertical-align: middle;
+    }
+    .bom-table tr:hover td { background: var(--fundo2); }
+    .bom-add-row {
+      display: grid;
+      grid-template-columns: 1fr 90px 95px 140px auto;
+      gap: 6px;
+      margin-top: 10px;
+      align-items: center;
+    }
+    .etapa-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border: 1px solid var(--cinza);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      background: var(--fundo2);
+    }
+    .etapa-num {
+      min-width: 26px;
+      height: 26px;
+      background: var(--brand);
+      color: #fff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .etapa-txt { flex: 1; font-size: 0.88rem; color: var(--texto); }
+    .etapa-btns { display: flex; gap: 3px; flex-shrink: 0; }
+    .btn-mover {
+      background: none;
+      border: 1px solid var(--cinza);
+      border-radius: 5px;
+      width: 26px;
+      height: 26px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--texto-leve);
+    }
+    .btn-mover:hover { background: var(--cinza); color: var(--texto); }
+    .rev-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--fundo2);
+      padding: 2px 8px;
+      border-radius: 5px;
+      color: var(--texto-leve);
+      border: 1px solid var(--cinza);
+      letter-spacing: .03em;
+    }
+    .badge-mp  { background: #fef3c7; color: #92400e; }
+    .badge-emb { background: #dbeafe; color: #1e40af; }
+    .badge-ins { background: #f0fdf4; color: #166534; }
+    .badge-out { background: #f3f4f6; color: #374151; }
+    .modal-eng-body {
+      overflow-y: auto;
+      max-height: calc(90vh - 130px);
+      padding: 0 2px 8px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="sidebar-placeholder"></div>
+
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-titulo">Engenharia de Produto</div>
+      <div class="topbar-sub" id="header-sub">Carregando...</div>
+    </div>
+    <div class="topbar-acoes">
+      <div class="sync-pill">
+        <div class="sync-dot amarelo" id="sync-dot"></div>
+        <span id="sync-texto">Conectando</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="page">
+
+    <div class="stats-grid">
+      <div class="stat"><div class="valor" id="st-total">0</div><div class="rotulo">Total de Fichas</div></div>
+      <div class="stat verde"><div class="valor" id="st-ativas">0</div><div class="rotulo">Ativas</div></div>
+      <div class="stat amarelo"><div class="valor" id="st-rascunho">0</div><div class="rotulo">Rascunhos</div></div>
+      <div class="stat azul"><div class="valor" id="st-cats">0</div><div class="rotulo">Categorias</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-body" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <input type="text" id="busca" placeholder="🔍 Buscar produto ou código..." class="form-control" style="flex:1;min-width:200px;" oninput="renderLista()" />
+        <select id="filtro-status" class="form-control" style="width:150px;" onchange="renderLista()">
+          <option value="">Todos os status</option>
+          <option value="ativo">Ativo</option>
+          <option value="rascunho">Rascunho</option>
+          <option value="inativo">Inativo</option>
+        </select>
+        <select id="filtro-cat" class="form-control" style="width:170px;" onchange="renderLista()">
+          <option value="">Todas as categorias</option>
+        </select>
+        <button class="btn btn-primary" onclick="abrirModalNovo()">+ Nova Ficha Técnica</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2>⚙️ Fichas Técnicas Cadastradas</h2></div>
+      <div class="card-body">
+        <div id="lista-container">
+          <div style="text-align:center;padding:48px;color:var(--texto-leve);">Carregando...</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════ MODAL FICHA TÉCNICA ════════════════ -->
+<div class="overlay" id="modal-eng">
+  <div class="modal" style="max-width:780px;display:flex;flex-direction:column;max-height:92vh;">
+
+    <div class="modal-header" style="flex-shrink:0;">
+      <h2 id="modal-titulo">Nova Ficha Técnica</h2>
+      <button class="btn-fechar" onclick="fecharModal()">✕</button>
+    </div>
+
+    <div class="modal-eng-body">
+
+      <!-- IDENTIFICAÇÃO -->
+      <div class="sec-titulo">Identificação do Produto</div>
+      <div style="display:grid;grid-template-columns:1fr 160px;gap:12px;">
+        <div class="form-campo">
+          <label>Nome do Produto *</label>
+          <input type="text" id="f-nome" placeholder="Ex: ACETONA PA ACS" />
+        </div>
+        <div class="form-campo">
+          <label>Código Interno</label>
+          <input type="text" id="f-codigo" placeholder="ACET-001" />
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 90px;gap:12px;">
+        <div class="form-campo">
+          <label>Categoria</label>
+          <input type="text" id="f-categoria" placeholder="Ex: Solventes, Ácidos..." list="lista-cats" />
+          <datalist id="lista-cats"></datalist>
+        </div>
+        <div class="form-campo">
+          <label>Status</label>
+          <select id="f-status">
+            <option value="ativo">Ativo</option>
+            <option value="rascunho">Rascunho</option>
+            <option value="inativo">Inativo</option>
+          </select>
+        </div>
+        <div class="form-campo">
+          <label>Unidade</label>
+          <select id="f-unidade">
+            <option>UN</option><option>KG</option><option>L</option>
+            <option>G</option><option>ML</option><option>M</option><option>CX</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- LOTE + TEMPO + VERSÃO -->
+      <div class="sec-titulo">Lote, Tempo e Versão</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;">
+        <div class="form-campo">
+          <label>Lote Padrão (un.)</label>
+          <input type="number" id="f-lote" min="1" placeholder="10" />
+          <span class="hint">Unidades por lote de fabricação</span>
+        </div>
+        <div class="form-campo">
+          <label>Tempo Est./lote (min)</label>
+          <input type="number" id="f-tempo" min="0" placeholder="45" oninput="calcTempoFormatado()" />
+          <span class="hint" id="hint-tempo">Minutos para 1 lote</span>
+        </div>
+        <div class="form-campo">
+          <label>Versão</label>
+          <input type="text" id="f-versao" placeholder="01" maxlength="10" />
+        </div>
+        <div class="form-campo">
+          <label>Revisão</label>
+          <input type="text" id="f-revisao" placeholder="A" maxlength="10" />
+          <span class="hint">Revisão dentro da versão</span>
+        </div>
+      </div>
+
+      <!-- BOM -->
+      <div class="sec-titulo">BOM — Lista de Materiais <span style="font-weight:400;text-transform:none;font-size:0.82rem;">(quantidades por lote)</span></div>
+      <div style="overflow-x:auto;">
+        <table class="bom-table">
+          <thead>
+            <tr>
+              <th style="width:35%;">Item / Matéria-Prima</th>
+              <th style="width:14%;">Qtd/Lote</th>
+              <th style="width:11%;">Unid.</th>
+              <th style="width:20%;">Tipo</th>
+              <th style="width:6%;"></th>
+            </tr>
+          </thead>
+          <tbody id="bom-tbody"></tbody>
+        </table>
+      </div>
+      <div class="bom-add-row">
+        <input type="text" id="bom-item" placeholder="Nome do item (Enter para adicionar)" onkeydown="if(event.key==='Enter'){adicionarBom();event.preventDefault();}" />
+        <input type="number" id="bom-qtd" placeholder="Qtd" min="0.001" step="any" />
+        <select id="bom-un">
+          <option>UN</option><option>ML</option><option>L</option>
+          <option>G</option><option>KG</option><option>M</option>
+          <option>M²</option><option>CX</option><option>KIT</option>
+        </select>
+        <select id="bom-tipo">
+          <option value="materia-prima">Matéria-Prima</option>
+          <option value="embalagem">Embalagem</option>
+          <option value="insumo">Insumo</option>
+          <option value="outros">Outros</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="adicionarBom()">+ Add</button>
+      </div>
+
+      <!-- ETAPAS -->
+      <div class="sec-titulo">Etapas de Produção <span style="font-weight:400;text-transform:none;font-size:0.82rem;">(ordem das operações)</span></div>
+      <div id="etapas-lista"></div>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <input type="text" id="etapa-input" placeholder="Descrever a etapa (Enter para adicionar)..."
+          style="flex:1;" onkeydown="if(event.key==='Enter'){adicionarEtapa();event.preventDefault();}" />
+        <button class="btn btn-primary btn-sm" onclick="adicionarEtapa()">+ Adicionar Etapa</button>
+      </div>
+
+      <!-- DESCRITIVO TÉCNICO -->
+      <div class="sec-titulo">Descritivo Técnico <span style="font-weight:400;text-transform:none;font-size:0.82rem;">(procedimento narrativo completo)</span></div>
+      <div class="form-campo">
+        <label>Inclua EPIs, precauções de segurança, parâmetros e critérios de qualidade</label>
+        <textarea id="f-descritivo" rows="6" placeholder="Ex: Antes de iniciar o processo, o operador deve utilizar EPI completo: luvas de nitrila, óculos de proteção, avental impermeável...&#10;&#10;Verificar lote e validade da matéria-prima antes de medir. Utilizar balança calibrada para pesagem..."></textarea>
+      </div>
+
+    </div><!-- fim modal-eng-body -->
+
+    <div class="modal-footer" style="flex-shrink:0;border-top:1px solid var(--cinza);padding-top:12px;">
+      <button class="btn btn-outline" onclick="fecharModal()">Cancelar</button>
+      <button class="btn btn-success" onclick="salvar()">✓ Salvar Ficha Técnica</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════ MODAL VISUALIZAR FICHA ════════════════ -->
+<div class="overlay" id="modal-view">
+  <div class="modal" style="max-width:720px;display:flex;flex-direction:column;max-height:92vh;">
+    <div class="modal-header" style="flex-shrink:0;">
+      <h2 id="view-titulo">Ficha Técnica</h2>
+      <button class="btn-fechar" onclick="document.getElementById('modal-view').classList.remove('aberto')">✕</button>
+    </div>
+    <div id="view-corpo" style="overflow-y:auto;flex:1;padding:0 2px 8px;"></div>
+    <div class="modal-footer" style="flex-shrink:0;border-top:1px solid var(--cinza);padding-top:12px;">
+      <button class="btn btn-outline" onclick="document.getElementById('modal-view').classList.remove('aberto')">Fechar</button>
+      <button class="btn btn-outline" id="view-btn-editar" onclick="">✏️ Editar</button>
+      <button class="btn btn-primary" id="view-btn-op" onclick="">📋 Gerar Ordem de Produção</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+<script src="../assets/core.js"></script>
+<script>
+const DATA_PATH = 'data/engenharia.json';
+const LS_KEY    = 'supremeerp_engenharia';
+
+document.getElementById('sidebar-placeholder').innerHTML = buildSidebar('engenharia');
+
+let lista         = [];
+let sha           = null;
+let bomEmEdicao   = [];
+let etapasEmEdicao = [];
+let idEditando    = null;
+
+// ── INIT ──
+async function init() {
+  const cfg = getConfig();
+  if (!configurado()) {
+    setSyncStatus('vermelho', 'Não configurado');
+    document.getElementById('header-sub').textContent = 'Configure o GitHub';
+    const local = carregarLocal(LS_KEY);
+    if (local) { lista = local; atualizarStats(); renderLista(); }
+    return;
+  }
+  setSyncStatus('amarelo', 'Carregando...');
+  document.getElementById('header-sub').textContent = `${cfg.owner}/${cfg.repo}`;
+  try {
+    const res = await carregarDados(DATA_PATH);
+    lista = res.lista;
+    sha   = res.sha;
+    salvarLocal(LS_KEY, lista);
+    atualizarStats();
+    renderLista();
+    setSyncStatus('verde', 'Conectado');
+  } catch (e) {
+    setSyncStatus('vermelho', 'Erro');
+    const local = carregarLocal(LS_KEY);
+    if (local) { lista = local; atualizarStats(); renderLista(); toast('Usando cache local.', 'aviso'); }
+    else toast('Erro ao carregar dados.', 'erro');
+  }
+}
+
+// ── STATS ──
+function atualizarStats() {
+  document.getElementById('st-total').textContent    = lista.length;
+  document.getElementById('st-ativas').textContent   = lista.filter(x => x.status === 'ativo').length;
+  document.getElementById('st-rascunho').textContent = lista.filter(x => x.status === 'rascunho').length;
+  const cats = [...new Set(lista.map(x => x.categoria).filter(Boolean))];
+  document.getElementById('st-cats').textContent = cats.length;
+
+  const sel = document.getElementById('filtro-cat');
+  const atual = sel.value;
+  sel.innerHTML = '<option value="">Todas as categorias</option>';
+  cats.sort().forEach(c => {
+    const o = document.createElement('option');
+    o.value = c; o.textContent = c; if (c === atual) o.selected = true;
+    sel.appendChild(o);
+  });
+
+  const dl = document.getElementById('lista-cats');
+  dl.innerHTML = '';
+  cats.sort().forEach(c => { const o = document.createElement('option'); o.value = c; dl.appendChild(o); });
+}
+
+// ── RENDER LISTA ──
+function renderLista() {
+  const busca       = document.getElementById('busca').value.toLowerCase();
+  const fStatus     = document.getElementById('filtro-status').value;
+  const fCat        = document.getElementById('filtro-cat').value;
+
+  let filtrados = lista.filter(p => {
+    if (fStatus && p.status !== fStatus) return false;
+    if (fCat && p.categoria !== fCat) return false;
+    if (busca && !(`${p.nome} ${p.codigo} ${p.categoria}`).toLowerCase().includes(busca)) return false;
+    return true;
+  });
+
+  const cont = document.getElementById('lista-container');
+  if (!filtrados.length) {
+    cont.innerHTML = `<div style="text-align:center;padding:48px;color:var(--texto-leve);">${
+      lista.length ? 'Nenhuma ficha encontrada para os filtros aplicados.' : 'Nenhuma ficha técnica cadastrada. Clique em "Nova Ficha Técnica" para começar.'
+    }</div>`;
+    return;
+  }
+
+  cont.innerHTML = `
+    <table class="tabela" style="width:100%;">
+      <thead>
+        <tr>
+          <th>Código</th><th>Nome do Produto</th><th>Categoria</th>
+          <th>Lote Padrão</th><th>Itens BOM</th><th>Tempo/Lote</th>
+          <th>Revisão</th><th>Status</th><th>Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${filtrados.map(p => {
+          const tempo = p.tempoEstimado ? fmtTempo(p.tempoEstimado) : '—';
+          return `<tr>
+            <td><code style="font-size:0.8rem;">${esc(p.codigo || '—')}</code></td>
+            <td><strong>${hl(p.nome, busca)}</strong></td>
+            <td>${hl(p.categoria || '—', busca)}</td>
+            <td>${p.lote || 1} ${esc(p.unidade || 'UN')}</td>
+            <td style="color:var(--texto-leve);">${(p.bom || []).length} iten(s)</td>
+            <td style="color:var(--texto-leve);">${tempo}</td>
+            <td><span class="rev-tag">v${esc(p.versao||'01')}-${esc(p.revisao||'A')}</span></td>
+            <td>${badgeStatus(p.status)}</td>
+            <td>
+              <div style="display:flex;gap:4px;flex-wrap:nowrap;">
+                <button class="btn btn-outline btn-sm" title="Ver ficha" onclick='verFicha(${JSON.stringify(p.id)})'>👁</button>
+                <button class="btn btn-outline btn-sm" title="Editar" onclick='abrirModalEditar(${JSON.stringify(p.id)})'>✏️</button>
+                <button class="btn btn-primary btn-sm" title="Gerar OP" onclick='gerarOP(${JSON.stringify(p.id)})'>📋 OP</button>
+                <button class="btn btn-outline btn-sm" style="color:var(--vermelho);" title="Excluir" onclick='excluir(${JSON.stringify(p.id)})'>🗑</button>
+              </div>
+            </td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ── HELPERS VISUAIS ──
+function badgeStatus(s) {
+  const m = { ativo:'verde', rascunho:'amarelo', inativo:'vermelho' };
+  const l = { ativo:'Ativo', rascunho:'Rascunho', inativo:'Inativo' };
+  return `<span class="badge ${m[s]||''}">${l[s]||s}</span>`;
+}
+
+function tipoBadge(tipo) {
+  const m = { 'materia-prima':['badge-mp','MP'], 'embalagem':['badge-emb','EMB'], 'insumo':['badge-ins','INS'], 'outros':['badge-out','OUT'] };
+  const [cls, lbl] = m[tipo] || ['badge-out', tipo];
+  return `<span class="badge ${cls}">${lbl}</span>`;
+}
+
+function fmtTempo(min) {
+  if (!min) return '—';
+  const h = Math.floor(min / 60), m = min % 60;
+  return h > 0 ? `${h}h ${m > 0 ? m + 'min' : ''}`.trim() : `${m}min`;
+}
+
+function calcTempoFormatado() {
+  const v = parseInt(document.getElementById('f-tempo').value) || 0;
+  document.getElementById('hint-tempo').textContent = v ? `= ${fmtTempo(v)} por lote` : 'Minutos para 1 lote';
+}
+
+// ── MODAL NOVO ──
+function abrirModalNovo() {
+  idEditando = null; bomEmEdicao = []; etapasEmEdicao = [];
+  document.getElementById('modal-titulo').textContent = 'Nova Ficha Técnica';
+  ['f-nome','f-codigo','f-categoria','f-descritivo'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-status').value  = 'ativo';
+  document.getElementById('f-unidade').value = 'UN';
+  document.getElementById('f-lote').value    = '';
+  document.getElementById('f-tempo').value   = '';
+  document.getElementById('f-versao').value  = '01';
+  document.getElementById('f-revisao').value = 'A';
+  document.getElementById('hint-tempo').textContent = 'Minutos para 1 lote';
+  renderBom(); renderEtapas();
+  document.getElementById('modal-eng').classList.add('aberto');
+  setTimeout(() => document.getElementById('f-nome').focus(), 80);
+}
+
+// ── MODAL EDITAR ──
+function abrirModalEditar(id) {
+  const p = lista.find(x => x.id === id);
+  if (!p) return;
+  idEditando      = id;
+  bomEmEdicao     = (p.bom   || []).map(b => ({ ...b }));
+  etapasEmEdicao  = (p.etapas|| []).map(e => ({ ...e }));
+  document.getElementById('modal-titulo').textContent = 'Editar Ficha Técnica';
+  document.getElementById('f-nome').value      = p.nome       || '';
+  document.getElementById('f-codigo').value    = p.codigo     || '';
+  document.getElementById('f-categoria').value = p.categoria  || '';
+  document.getElementById('f-status').value    = p.status     || 'ativo';
+  document.getElementById('f-unidade').value   = p.unidade    || 'UN';
+  document.getElementById('f-lote').value      = p.lote       || '';
+  document.getElementById('f-tempo').value     = p.tempoEstimado || '';
+  document.getElementById('f-versao').value    = p.versao     || '01';
+  document.getElementById('f-revisao').value   = p.revisao    || 'A';
+  document.getElementById('f-descritivo').value= p.descritivo || '';
+  calcTempoFormatado();
+  renderBom(); renderEtapas();
+  document.getElementById('modal-eng').classList.add('aberto');
+}
+
+function fecharModal() { document.getElementById('modal-eng').classList.remove('aberto'); }
+
+// ── BOM ──
+function renderBom() {
+  const tbody = document.getElementById('bom-tbody');
+  if (!bomEmEdicao.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--texto-leve);padding:14px;font-size:0.85rem;">
+      Nenhum item. Use o formulário abaixo para adicionar itens ao BOM.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = bomEmEdicao.map(b => `
+    <tr>
+      <td><strong>${esc(b.item)}</strong></td>
+      <td>${Number(b.quantidade).toLocaleString('pt-BR')}</td>
+      <td style="color:var(--texto-leve);">${esc(b.unidade)}</td>
+      <td>${tipoBadge(b.tipo)}</td>
+      <td>
+        <button class="btn btn-outline btn-sm" style="color:var(--vermelho);padding:2px 7px;"
+          onclick="removerBom('${b.id}')">🗑</button>
+      </td>
+    </tr>`).join('');
+}
+
+function adicionarBom() {
+  const item = document.getElementById('bom-item').value.trim().toUpperCase();
+  const qtd  = parseFloat(document.getElementById('bom-qtd').value);
+  const un   = document.getElementById('bom-un').value;
+  const tipo = document.getElementById('bom-tipo').value;
+  if (!item) { toast('Informe o nome do item.', 'aviso'); document.getElementById('bom-item').focus(); return; }
+  if (!qtd || qtd <= 0) { toast('Informe a quantidade.', 'aviso'); document.getElementById('bom-qtd').focus(); return; }
+  bomEmEdicao.push({ id: uid(), item, quantidade: qtd, unidade: un, tipo });
+  document.getElementById('bom-item').value = '';
+  document.getElementById('bom-qtd').value  = '';
+  renderBom();
+  document.getElementById('bom-item').focus();
+}
+
+function removerBom(id) {
+  bomEmEdicao = bomEmEdicao.filter(b => b.id !== id);
+  renderBom();
+}
+
+// ── ETAPAS ──
+function renderEtapas() {
+  const cont = document.getElementById('etapas-lista');
+  if (!etapasEmEdicao.length) {
+    cont.innerHTML = `<div style="color:var(--texto-leve);font-size:0.85rem;padding:10px 0 4px;">
+      Nenhuma etapa adicionada. Use o campo abaixo para incluir as etapas do processo.</div>`;
+    return;
+  }
+  cont.innerHTML = etapasEmEdicao.map((e, i) => `
+    <div class="etapa-row">
+      <div class="etapa-num">${i + 1}</div>
+      <div class="etapa-txt">${esc(e.descricao)}</div>
+      <div class="etapa-btns">
+        ${i > 0
+          ? `<button class="btn-mover" onclick="moverEtapa('${e.id}','up')" title="Subir">↑</button>`
+          : `<span style="width:26px;"></span>`}
+        ${i < etapasEmEdicao.length - 1
+          ? `<button class="btn-mover" onclick="moverEtapa('${e.id}','down')" title="Descer">↓</button>`
+          : `<span style="width:26px;"></span>`}
+        <button class="btn-mover" style="color:var(--vermelho);" onclick="removerEtapa('${e.id}')" title="Remover">🗑</button>
+      </div>
+    </div>`).join('');
+}
+
+function adicionarEtapa() {
+  const inp  = document.getElementById('etapa-input');
+  const desc = inp.value.trim();
+  if (!desc) { toast('Descreva a etapa.', 'aviso'); inp.focus(); return; }
+  etapasEmEdicao.push({ id: uid(), ordem: etapasEmEdicao.length + 1, descricao: desc });
+  inp.value = '';
+  renderEtapas();
+  inp.focus();
+}
+
+function removerEtapa(id) {
+  etapasEmEdicao = etapasEmEdicao.filter(e => e.id !== id);
+  etapasEmEdicao.forEach((e, i) => { e.ordem = i + 1; });
+  renderEtapas();
+}
+
+function moverEtapa(id, dir) {
+  const idx = etapasEmEdicao.findIndex(e => e.id === id);
+  if (dir === 'up' && idx > 0)
+    [etapasEmEdicao[idx], etapasEmEdicao[idx - 1]] = [etapasEmEdicao[idx - 1], etapasEmEdicao[idx]];
+  else if (dir === 'down' && idx < etapasEmEdicao.length - 1)
+    [etapasEmEdicao[idx], etapasEmEdicao[idx + 1]] = [etapasEmEdicao[idx + 1], etapasEmEdicao[idx]];
+  etapasEmEdicao.forEach((e, i) => { e.ordem = i + 1; });
+  renderEtapas();
+}
+
+// ── SALVAR ──
+async function salvar() {
+  const nome = document.getElementById('f-nome').value.trim().toUpperCase();
+  if (!nome) { toast('Nome do produto é obrigatório.', 'erro'); document.getElementById('f-nome').focus(); return; }
+
+  const agora = new Date().toISOString().slice(0, 10);
+  const produto = {
+    id:             idEditando || uid(),
+    nome,
+    codigo:         document.getElementById('f-codigo').value.trim().toUpperCase(),
+    categoria:      document.getElementById('f-categoria').value.trim(),
+    status:         document.getElementById('f-status').value,
+    unidade:        document.getElementById('f-unidade').value,
+    lote:           parseInt(document.getElementById('f-lote').value) || 1,
+    tempoEstimado:  parseInt(document.getElementById('f-tempo').value) || 0,
+    versao:         document.getElementById('f-versao').value.trim()  || '01',
+    revisao:        document.getElementById('f-revisao').value.trim() || 'A',
+    descritivo:     document.getElementById('f-descritivo').value.trim(),
+    bom:            bomEmEdicao,
+    etapas:         etapasEmEdicao,
+    criadoEm:       idEditando ? (lista.find(x => x.id === idEditando)?.criadoEm || agora) : agora,
+    atualizadoEm:   agora,
+  };
+
+  lista = idEditando ? lista.map(x => x.id === idEditando ? produto : x) : [...lista, produto];
+
+  salvarLocal(LS_KEY, lista);
+  fecharModal();
+  atualizarStats();
+  renderLista();
+  toast('Ficha técnica salva!', 'sucesso');
+
+  if (configurado()) {
+    setSyncStatus('amarelo', 'Sincronizando...');
+    try {
+      const msg = idEditando ? `Ficha técnica atualizada: ${produto.nome}` : `Nova ficha técnica: ${produto.nome}`;
+      sha = await salvarDados(DATA_PATH, lista, sha, msg);
+      setSyncStatus('verde', 'Sincronizado');
+    } catch (e) {
+      setSyncStatus('vermelho', 'Erro sync');
+      toast('Salvo localmente. Erro ao sincronizar: ' + e.message, 'aviso');
+    }
+  }
+}
+
+// ── VER FICHA ──
+function verFicha(id) {
+  const p = lista.find(x => x.id === id);
+  if (!p) return;
+
+  document.getElementById('view-titulo').textContent = p.nome;
+  document.getElementById('view-corpo').innerHTML = `
+    <div style="padding:0 4px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 16px;">
+        ${badgeStatus(p.status)}
+        <span class="rev-tag">v${esc(p.versao||'01')}-${esc(p.revisao||'A')}</span>
+        ${p.codigo ? `<span style="font-size:0.8rem;color:var(--texto-leve);">${esc(p.codigo)}</span>` : ''}
+        ${p.categoria ? `<span style="font-size:0.8rem;color:var(--texto-leve);">${esc(p.categoria)}</span>` : ''}
+        <span style="margin-left:auto;font-size:0.78rem;color:var(--texto-leve);">Atualizado ${formatarData(p.atualizadoEm)}</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;background:var(--fundo2);padding:14px;border-radius:10px;margin-bottom:16px;">
+        <div style="text-align:center;">
+          <div style="font-size:1.5rem;font-weight:800;color:var(--brand);">${p.lote||1}</div>
+          <div style="font-size:0.73rem;color:var(--texto-leve);margin-top:2px;">Unid. / Lote</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:1.5rem;font-weight:800;color:var(--brand);">${p.tempoEstimado ? fmtTempo(p.tempoEstimado) : '—'}</div>
+          <div style="font-size:0.73rem;color:var(--texto-leve);margin-top:2px;">Tempo Est./Lote</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:1.5rem;font-weight:800;color:var(--brand);">${(p.bom||[]).length}</div>
+          <div style="font-size:0.73rem;color:var(--texto-leve);margin-top:2px;">Itens no BOM</div>
+        </div>
+      </div>
+
+      <div class="sec-titulo">BOM — Lista de Materiais <span style="font-size:0.8rem;font-weight:400;text-transform:none;">(por lote de ${p.lote||1} ${esc(p.unidade||'UN')})</span></div>
+      ${(p.bom||[]).length ? `
+        <table class="bom-table">
+          <thead><tr><th>Item</th><th>Qtd/Lote</th><th>Unid.</th><th>Tipo</th></tr></thead>
+          <tbody>${p.bom.map(b => `
+            <tr>
+              <td><strong>${esc(b.item)}</strong></td>
+              <td>${Number(b.quantidade).toLocaleString('pt-BR')}</td>
+              <td style="color:var(--texto-leve);">${esc(b.unidade)}</td>
+              <td>${tipoBadge(b.tipo)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>` : `<p style="color:var(--texto-leve);font-size:0.85rem;">Nenhum item no BOM.</p>`}
+
+      <div class="sec-titulo">Etapas de Produção <span style="font-size:0.8rem;font-weight:400;text-transform:none;">(${(p.etapas||[]).length} etapa(s))</span></div>
+      ${(p.etapas||[]).length
+        ? p.etapas.map((e,i) => `
+          <div class="etapa-row" style="margin-bottom:6px;">
+            <div class="etapa-num">${i+1}</div>
+            <div class="etapa-txt">${esc(e.descricao)}</div>
+          </div>`).join('')
+        : `<p style="color:var(--texto-leve);font-size:0.85rem;">Nenhuma etapa cadastrada.</p>`}
+
+      ${p.descritivo ? `
+        <div class="sec-titulo">Descritivo Técnico</div>
+        <div style="background:var(--fundo2);border-radius:10px;padding:14px;font-size:0.86rem;line-height:1.7;white-space:pre-wrap;color:var(--texto);">${esc(p.descritivo)}</div>
+      ` : ''}
+    </div>`;
+
+  document.getElementById('view-btn-editar').onclick = () => {
+    document.getElementById('modal-view').classList.remove('aberto');
+    abrirModalEditar(id);
+  };
+  document.getElementById('view-btn-op').onclick = () => {
+    document.getElementById('modal-view').classList.remove('aberto');
+    gerarOP(id);
+  };
+
+  const mv = document.getElementById('modal-view');
+  mv.classList.add('aberto');
+  mv.onclick = e => { if (e.target === mv) mv.classList.remove('aberto'); };
+}
+
+// ── GERAR OP ──
+function gerarOP(id) { window.location.href = `ordens.html?eng=${id}`; }
+
+// ── EXCLUIR ──
+async function excluir(id) {
+  const p = lista.find(x => x.id === id);
+  if (!p) return;
+  if (!confirm(`Excluir a ficha técnica de "${p.nome}"?\n\nEsta ação não pode ser desfeita.`)) return;
+  lista = lista.filter(x => x.id !== id);
+  salvarLocal(LS_KEY, lista);
+  atualizarStats();
+  renderLista();
+  toast('Ficha excluída.', 'sucesso');
+  if (configurado()) {
+    try { sha = await salvarDados(DATA_PATH, lista, sha, `Excluir ficha: ${p.nome}`); }
+    catch (e) { toast('Erro ao sincronizar exclusão.', 'aviso'); }
+  }
+}
+
+init();
+</script>
+</body>
+</html>
