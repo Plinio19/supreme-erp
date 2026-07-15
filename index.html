@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SupremeERP — Dashboard</title>
+  <link rel="stylesheet" href="assets/core.css" />
+</head>
+<body>
+
+<div id="sidebar-placeholder"></div>
+
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-titulo">Dashboard</div>
+      <div class="topbar-sub" id="header-sub">Carregando...</div>
+    </div>
+    <div class="topbar-acoes">
+      <div class="sync-pill">
+        <div class="sync-dot amarelo" id="sync-dot"></div>
+        <span id="sync-texto">Conectando</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="page">
+
+    <!-- ALERT SETUP -->
+    <div id="alert-setup" style="display:none; background:#fffbeb; border:1px solid #fcd34d; border-radius:12px; padding:16px 20px; margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+      <p style="font-size:0.88rem; color:#92400e;">⚠️ <strong>Configure o GitHub</strong> para ativar a sincronização de dados.</p>
+      <button class="btn btn-primary btn-sm" onclick="abrirConfigGlobal()">Configurar agora →</button>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat azul"><div class="valor" id="st-clientes">—</div><div class="rotulo">Clientes</div></div>
+      <div class="stat verde"><div class="valor" id="st-fornecedores">—</div><div class="rotulo">Fornecedores</div></div>
+      <div class="stat"><div class="valor" id="st-produtos">—</div><div class="rotulo">Produtos</div></div>
+      <div class="stat amarelo"><div class="valor" id="st-transportadoras">—</div><div class="rotulo">Transportadoras</div></div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; flex-wrap:wrap;">
+
+      <!-- ACESSO RÁPIDO -->
+      <div class="card">
+        <div class="card-header"><h2>⚡ Acesso Rápido</h2></div>
+        <div class="card-body" style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <a href="clientes/" class="btn btn-outline" style="justify-content:center;">👥 Clientes</a>
+          <a href="fornecedores/" class="btn btn-outline" style="justify-content:center;">🏭 Fornecedores</a>
+          <a href="produtos/" class="btn btn-outline" style="justify-content:center;">📦 Produtos</a>
+          <a href="financeiro/" class="btn btn-outline" style="justify-content:center;">💰 Financeiro</a>
+          <a href="transportadoras/" class="btn btn-outline" style="justify-content:center;">🚚 Transportadoras</a>
+          <a href="rh/" class="btn btn-outline" style="justify-content:center;">👷 RH</a>
+        </div>
+      </div>
+
+      <!-- INFO DO SISTEMA -->
+      <div class="card">
+        <div class="card-header"><h2>🏢 Sobre este sistema</h2></div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;justify-content:space-between;font-size:0.88rem;">
+            <span style="color:var(--texto-leve);">Sistema</span>
+            <strong>SupremeERP v1.0</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.88rem;">
+            <span style="color:var(--texto-leve);">Cliente</span>
+            <strong id="info-empresa">Halogenn</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.88rem;">
+            <span style="color:var(--texto-leve);">Repositório</span>
+            <strong id="info-repo">—</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.88rem;">
+            <span style="color:var(--texto-leve);">Última sync</span>
+            <strong id="info-sync">—</strong>
+          </div>
+          <hr style="border:none;border-top:1px solid var(--cinza);" />
+          <button class="btn btn-outline btn-sm" onclick="abrirConfigGlobal()">⚙️ Configurações de conexão</button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+<script src="assets/core.js"></script>
+<script>
+document.getElementById('sidebar-placeholder').innerHTML = buildSidebar('dashboard');
+
+async function init() {
+  const cfg = getConfig();
+  document.getElementById('info-repo').textContent = cfg.repo || '—';
+
+  if (!configurado()) {
+    document.getElementById('alert-setup').style.display = 'flex';
+    setSyncStatus('vermelho', 'Não configurado');
+    document.getElementById('header-sub').textContent = 'Configure o GitHub para começar';
+    return;
+  }
+
+  setSyncStatus('amarelo', 'Carregando...');
+  document.getElementById('header-sub').textContent = `${cfg.owner}/${cfg.repo}`;
+
+  try {
+    const modulos = [
+      { id: 'st-clientes',       path: 'data/clientes.json' },
+      { id: 'st-fornecedores',   path: 'data/fornecedores.json' },
+      { id: 'st-produtos',       path: 'data/produtos.json' },
+      { id: 'st-transportadoras',path: 'data/transportadoras.json' },
+    ];
+
+    await Promise.all(modulos.map(async m => {
+      try {
+        const { lista } = await carregarDados(m.path);
+        document.getElementById(m.id).textContent = lista.length;
+      } catch { document.getElementById(m.id).textContent = '0'; }
+    }));
+
+    const agora = new Date().toLocaleString('pt-BR');
+    document.getElementById('info-sync').textContent = agora;
+    setSyncStatus('verde', 'Conectado');
+  } catch (e) {
+    setSyncStatus('vermelho', 'Erro');
+    toast('Erro ao carregar dados.', 'erro');
+  }
+}
+
+init();
+</script>
+</body>
+</html>

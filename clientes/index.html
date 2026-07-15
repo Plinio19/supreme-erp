@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SupremeERP — Clientes</title>
+  <link rel="stylesheet" href="../assets/core.css" />
+</head>
+<body>
+
+<div id="sidebar-placeholder"></div>
+
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-titulo">👥 Clientes</div>
+      <div class="topbar-sub" id="header-sub">Gerenciamento de clientes</div>
+    </div>
+    <div class="topbar-acoes">
+      <div class="sync-pill">
+        <div class="sync-dot amarelo" id="sync-dot"></div>
+        <span id="sync-texto">Conectando</span>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="sincronizar()" id="btn-sync">☁️ Sincronizar</button>
+      <button class="btn btn-primary btn-sm" onclick="abrirModal()">+ Novo Cliente</button>
+    </div>
+  </div>
+
+  <div class="page">
+
+    <!-- STATS -->
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat azul"><div class="valor" id="st-total">0</div><div class="rotulo">Total</div></div>
+      <div class="stat verde"><div class="valor" id="st-ativos">0</div><div class="rotulo">Ativos</div></div>
+      <div class="stat amarelo"><div class="valor" id="st-inativos">0</div><div class="rotulo">Inativos</div></div>
+      <div class="stat"><div class="valor" id="st-sem-contato">0</div><div class="rotulo">Sem contato</div></div>
+    </div>
+
+    <!-- FILTROS -->
+    <div class="filtros">
+      <div class="campo">
+        <label>Buscar</label>
+        <input type="text" id="f-busca" placeholder="Nome, CNPJ, cidade, e-mail..." oninput="filtrar()" />
+      </div>
+      <div class="campo" style="max-width:160px;">
+        <label>Status</label>
+        <select id="f-status" onchange="filtrar()">
+          <option value="">Todos</option>
+          <option value="ativo">Ativo</option>
+          <option value="inativo">Inativo</option>
+          <option value="prospecto">Prospecto</option>
+        </select>
+      </div>
+      <div class="campo" style="max-width:160px;">
+        <label>Estado</label>
+        <select id="f-uf" onchange="filtrar()">
+          <option value="">Todos os estados</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;align-items:flex-end;">
+        <button class="btn btn-ghost btn-sm" onclick="limparFiltros()">✕ Limpar</button>
+        <div class="exportar-menu">
+          <button class="btn btn-outline btn-sm" onclick="toggleExportar()">↓ Exportar</button>
+          <div class="exportar-dropdown" id="exportar-dropdown">
+            <button onclick="exportarCSV()">📄 CSV (Excel)</button>
+            <button onclick="exportarJSON()">📋 JSON</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABELA -->
+    <div class="card">
+      <div class="card-header">
+        <h2>Clientes <span id="contagem" style="font-weight:400;color:var(--texto-leve);font-size:0.82rem;"></span></h2>
+      </div>
+      <div class="tabela-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="ordenar('nome')">Nome / Razão Social ↕</th>
+              <th onclick="ordenar('cnpj')">CNPJ ↕</th>
+              <th>Contato</th>
+              <th onclick="ordenar('cidade')">Cidade / UF ↕</th>
+              <th onclick="ordenar('status')">Status ↕</th>
+              <th>Observações</th>
+              <th style="text-align:center;">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="vazio" id="vazio" style="display:none;">
+          <div class="icone">👥</div>
+          <p>Nenhum cliente encontrado.<br>Cadastre o primeiro cliente clicando em "+ Novo Cliente".</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay-form" onclick="fecharSeFora(event)">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2 id="modal-titulo">Novo Cliente</h2>
+      <button class="btn-fechar" onclick="fecharModal()">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-campo full">
+        <label>Razão Social / Nome *</label>
+        <input type="text" id="c-nome" placeholder="Nome completo ou razão social" />
+      </div>
+      <div class="form-campo">
+        <label>CNPJ / CPF</label>
+        <input type="text" id="c-cnpj" placeholder="00.000.000/0000-00" />
+      </div>
+      <div class="form-campo">
+        <label>Status</label>
+        <select id="c-status">
+          <option value="ativo">Ativo</option>
+          <option value="prospecto">Prospecto</option>
+          <option value="inativo">Inativo</option>
+        </select>
+      </div>
+      <div class="form-campo">
+        <label>Nome do Contato</label>
+        <input type="text" id="c-contato" placeholder="Pessoa responsável" />
+      </div>
+      <div class="form-campo">
+        <label>Telefone / WhatsApp</label>
+        <input type="text" id="c-telefone" placeholder="(11) 9 0000-0000" />
+      </div>
+      <div class="form-campo full">
+        <label>E-mail</label>
+        <input type="email" id="c-email" placeholder="contato@empresa.com" />
+      </div>
+      <div class="form-campo full">
+        <label>Site</label>
+        <input type="text" id="c-site" placeholder="www.empresa.com.br" />
+      </div>
+
+      <div class="form-campo full"><div class="secao-titulo">📍 Endereço</div></div>
+      <div class="form-campo full">
+        <label>Endereço</label>
+        <input type="text" id="c-endereco" placeholder="Rua, número, complemento" />
+      </div>
+      <div class="form-campo">
+        <label>Cidade</label>
+        <input type="text" id="c-cidade" placeholder="Cidade" />
+      </div>
+      <div class="form-campo" style="max-width:200px;">
+        <label>UF</label>
+        <select id="c-uf">
+          <option value="">Selecione</option>
+          <option>AC</option><option>AL</option><option>AP</option><option>AM</option>
+          <option>BA</option><option>CE</option><option>DF</option><option>ES</option>
+          <option>GO</option><option>MA</option><option>MT</option><option>MS</option>
+          <option>MG</option><option>PA</option><option>PB</option><option>PR</option>
+          <option>PE</option><option>PI</option><option>RJ</option><option>RN</option>
+          <option>RS</option><option>RO</option><option>RR</option><option>SC</option>
+          <option>SP</option><option>SE</option><option>TO</option>
+        </select>
+      </div>
+      <div class="form-campo">
+        <label>CEP</label>
+        <input type="text" id="c-cep" placeholder="00000-000" />
+      </div>
+
+      <div class="form-campo full"><div class="secao-titulo">📝 Observações</div></div>
+      <div class="form-campo full">
+        <label>Observações</label>
+        <textarea id="c-obs" rows="3" placeholder="Informações adicionais, histórico, preferências..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="fecharModal()">Cancelar</button>
+      <button class="btn btn-success" id="btn-salvar" onclick="salvar()">✓ Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/core.js"></script>
+<script>
+document.getElementById('sidebar-placeholder').innerHTML = buildSidebar('clientes');
+
+const DATA_PATH = 'data/clientes.json';
+const LS_KEY    = 'supremeerp_clientes';
+
+let clientes = [];
+let filtrados = [];
+let sha = null;
+let editandoId = null;
+let ordenacaoAtual = { campo: 'nome', asc: true };
+
+// ── INIT ──
+async function init() {
+  const local = carregarLocal(LS_KEY);
+  if (local) { clientes = local; render(); }
+
+  if (!configurado()) {
+    setSyncStatus('vermelho', 'Não configurado');
+    toast('Configure o GitHub em ⚙️ Configurações.', 'aviso');
+    return;
+  }
+
+  setSyncStatus('amarelo', 'Carregando...');
+  try {
+    const r = await carregarDados(DATA_PATH);
+    clientes = r.lista; sha = r.sha;
+    salvarLocal(LS_KEY, clientes);
+    render();
+    setSyncStatus('verde', 'Sincronizado');
+  } catch (e) {
+    setSyncStatus('vermelho', 'Erro');
+    toast('Usando dados locais.', 'aviso');
+  }
+}
+
+// ── SYNC ──
+async function sincronizar() {
+  if (!configurado()) { abrirConfigGlobal(); return; }
+  const btn = document.getElementById('btn-sync');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+  setSyncStatus('amarelo', 'Salvando...');
+  try {
+    sha = await salvarDados(DATA_PATH, clientes, sha);
+    salvarLocal(LS_KEY, clientes);
+    setSyncStatus('verde', `Sync ${new Date().toLocaleTimeString('pt-BR')}`);
+    toast('✅ Clientes salvos no GitHub!', 'sucesso');
+  } catch (e) {
+    setSyncStatus('vermelho', 'Erro');
+    toast(`Erro: ${e.message}`, 'erro');
+  } finally {
+    btn.disabled = false; btn.innerHTML = '☁️ Sincronizar';
+  }
+}
+
+// ── RENDER ──
+function render() {
+  // stats
+  document.getElementById('st-total').textContent    = clientes.length;
+  document.getElementById('st-ativos').textContent   = clientes.filter(c => c.status === 'ativo').length;
+  document.getElementById('st-inativos').textContent = clientes.filter(c => c.status === 'inativo').length;
+  document.getElementById('st-sem-contato').textContent = clientes.filter(c => !c.telefone && !c.email).length;
+
+  // filtro UF
+  const selUF = document.getElementById('f-uf');
+  const ufVal = selUF.value;
+  selUF.innerHTML = '<option value="">Todos os estados</option>';
+  [...new Set(clientes.map(c => c.uf).filter(Boolean))].sort().forEach(uf => {
+    const o = document.createElement('option');
+    o.value = uf; o.textContent = uf;
+    if (uf === ufVal) o.selected = true;
+    selUF.appendChild(o);
+  });
+
+  filtrar();
+}
+
+function filtrar() {
+  const busca  = document.getElementById('f-busca').value.toLowerCase().trim();
+  const status = document.getElementById('f-status').value;
+  const uf     = document.getElementById('f-uf').value;
+
+  filtrados = clientes.filter(c => {
+    if (status && c.status !== status) return false;
+    if (uf && c.uf !== uf) return false;
+    if (busca) {
+      const h = [c.nome,c.cnpj,c.contato,c.telefone,c.email,c.cidade,c.obs].join(' ').toLowerCase();
+      if (!h.includes(busca)) return false;
+    }
+    return true;
+  });
+
+  filtrados.sort((a, b) => {
+    let va = (a[ordenacaoAtual.campo] || '').toLowerCase();
+    let vb = (b[ordenacaoAtual.campo] || '').toLowerCase();
+    if (va < vb) return ordenacaoAtual.asc ? -1 : 1;
+    if (va > vb) return ordenacaoAtual.asc ? 1 : -1;
+    return 0;
+  });
+
+  renderTabela(busca);
+}
+
+function statusBadge(s) {
+  const m = { ativo:'badge-verde', inativo:'badge-vermelho', prospecto:'badge-amarelo' };
+  const l = { ativo:'● Ativo', inativo:'● Inativo', prospecto:'◎ Prospecto' };
+  return `<span class="badge ${m[s]||'badge-cinza'}">${l[s]||s}</span>`;
+}
+
+function renderTabela(busca='') {
+  const tbody = document.getElementById('tbody');
+  const vazio = document.getElementById('vazio');
+  document.getElementById('contagem').textContent =
+    filtrados.length < clientes.length ? `(${filtrados.length} de ${clientes.length})` : `(${clientes.length})`;
+
+  if (!filtrados.length) { tbody.innerHTML=''; vazio.style.display='block'; return; }
+  vazio.style.display='none';
+
+  tbody.innerHTML = filtrados.map(c => `
+    <tr>
+      <td>
+        <div class="nome-principal">${hl(c.nome,busca)}</div>
+        ${c.site?`<div class="detalhe"><a href="${c.site.startsWith('http')?c.site:'https://'+c.site}" target="_blank" style="color:var(--brand);font-size:0.78rem;">${esc(c.site)}</a></div>`:''}
+      </td>
+      <td><span style="font-size:0.82rem;font-family:monospace;">${hl(c.cnpj||'—',busca)}</span></td>
+      <td>
+        ${c.contato?`<div>${hl(c.contato,busca)}</div>`:''}
+        ${c.telefone?`<div class="detalhe">📞 ${hl(c.telefone,busca)}</div>`:''}
+        ${c.email?`<div class="detalhe"><a href="mailto:${c.email}" style="color:var(--texto-leve)">${hl(c.email,busca)}</a></div>`:''}
+      </td>
+      <td>${c.cidade?`<div>${hl(c.cidade,busca)}</div>`:''} ${c.uf?`<span class="badge badge-cinza" style="font-size:0.7rem;padding:1px 6px;">${c.uf}</span>`:''}</td>
+      <td>${statusBadge(c.status)}</td>
+      <td style="max-width:180px;font-size:0.8rem;color:var(--texto-leve);">${hl(c.obs,busca)}</td>
+      <td style="text-align:center;white-space:nowrap;">
+        <button class="btn btn-outline btn-xs" onclick="abrirModal('${c.id}')" style="margin-right:4px;">✏️</button>
+        <button class="btn btn-ghost btn-xs" onclick="excluir('${c.id}')">🗑️</button>
+      </td>
+    </tr>`).join('');
+}
+
+// ── ORDENAR ──
+function ordenar(campo) {
+  ordenacaoAtual = { campo, asc: ordenacaoAtual.campo === campo ? !ordenacaoAtual.asc : true };
+  filtrar();
+}
+
+// ── MODAL ──
+const CAMPOS = ['nome','cnpj','status','contato','telefone','email','site','endereco','cidade','uf','cep','obs'];
+
+function abrirModal(id=null) {
+  editandoId = id;
+  document.getElementById('modal-titulo').textContent = id ? 'Editar Cliente' : 'Novo Cliente';
+  if (id) {
+    const c = clientes.find(x => x.id===id);
+    CAMPOS.forEach(f => { const el = document.getElementById('c-'+f); if(el) el.value = c[f]||''; });
+  } else {
+    CAMPOS.forEach(f => { const el = document.getElementById('c-'+f); if(el) el.value = f==='status'?'ativo':''; });
+  }
+  document.getElementById('overlay-form').classList.add('aberto');
+  setTimeout(()=>document.getElementById('c-nome').focus(),80);
+}
+
+function fecharModal() { document.getElementById('overlay-form').classList.remove('aberto'); editandoId=null; }
+function fecharSeFora(e) { if(e.target.id==='overlay-form') fecharModal(); }
+
+function salvar() {
+  const nome = document.getElementById('c-nome').value.trim();
+  if (!nome) { toast('Informe o nome.','erro'); return; }
+
+  const dados = {};
+  CAMPOS.forEach(f => { const el=document.getElementById('c-'+f); if(el) dados[f]=el.value.trim(); });
+
+  if (editandoId) {
+    const idx = clientes.findIndex(x=>x.id===editandoId);
+    clientes[idx] = { ...clientes[idx], ...dados };
+  } else {
+    clientes.push({ id:uid(), dataCadastro: new Date().toISOString().slice(0,10), ...dados });
+  }
+
+  salvarLocal(LS_KEY, clientes);
+  fecharModal(); render();
+  setSyncStatus('amarelo','Alterações pendentes');
+  toast('Salvo! Clique em Sincronizar para enviar ao GitHub.');
+}
+
+function excluir(id) {
+  const c = clientes.find(x=>x.id===id);
+  if (!confirm(`Excluir "${c?.nome}"?`)) return;
+  clientes = clientes.filter(x=>x.id!==id);
+  salvarLocal(LS_KEY, clientes); render();
+  setSyncStatus('amarelo','Alterações pendentes');
+}
+
+// ── FILTROS ──
+function limparFiltros() {
+  document.getElementById('f-busca').value='';
+  document.getElementById('f-status').value='';
+  document.getElementById('f-uf').value='';
+  filtrar();
+}
+
+// ── EXPORTAR ──
+function toggleExportar() { document.getElementById('exportar-dropdown').classList.toggle('aberto'); }
+document.addEventListener('click', e => { if(!e.target.closest('.exportar-menu')) document.getElementById('exportar-dropdown').classList.remove('aberto'); });
+
+function exportarCSV() {
+  const linhas=[['Nome','CNPJ','Contato','Telefone','Email','Site','Cidade','UF','Status','Obs'],
+    ...filtrados.map(c=>[c.nome,c.cnpj,c.contato,c.telefone,c.email,c.site,c.cidade,c.uf,c.status,c.obs])];
+  const csv=linhas.map(l=>l.map(v=>`"${(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  baixar(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8;'}),'clientes.csv');
+  document.getElementById('exportar-dropdown').classList.remove('aberto');
+}
+function exportarJSON() {
+  baixar(new Blob([JSON.stringify(clientes,null,2)],{type:'application/json'}),'clientes.json');
+  document.getElementById('exportar-dropdown').classList.remove('aberto');
+}
+function baixar(blob,nome) {
+  const u=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=u; a.download=nome; a.click();
+  URL.revokeObjectURL(u);
+}
+
+document.addEventListener('keydown', e => { if(e.key==='Escape') fecharModal(); });
+
+init();
+</script>
+</body>
+</html>
